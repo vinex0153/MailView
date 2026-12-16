@@ -13,6 +13,7 @@ const MailUI = (() => {
     mail: "M3 5h18v14H3ZM3 6l9 7 9-7",
     open: "M3 9 12 3l9 6v12H3ZM3 9l9 6 9-6",
     tag: "M3 5h12l6 7-6 7H3Z",
+    forward: "M14 5l7 7-7 7v-4c-5 0-8 1-11 5 0-7 4-11 11-11Z",
     back: "M20 12H4m7-7-7 7 7 7",
     left: "m15 6-6 6 6 6", right: "m9 6 6 6-6 6",
     refresh: "M20 11a8 8 0 1 0-2 6M20 5v6h-6",

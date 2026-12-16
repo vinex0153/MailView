@@ -485,6 +485,34 @@
     }
     return card;
   }
+  async function forwardArticle(event) {
+    const control = event.currentTarget;
+    const url = MailSource.publication ? MailSource.shareUrl() : page.url;
+    dismiss();
+    control.disabled = true;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (!control.isConnected || quiet) return;
+      dialog.querySelector(".shareNotice")?.remove();
+      const notice = el("div", "shareNotice");
+      notice.setAttribute("role", "status");
+      dialog.append(notice);
+      notice.textContent = url === page.url ? "已複製原文網址" : "已複製 Yahoo 短連結";
+      setTimeout(() => notice.remove(), 2200);
+    } catch {
+      if (!control.isConnected || quiet) return;
+      menu(control, "無法自動複製，請手動複製連結", []);
+      const field = el("input", "shareUrl");
+      field.readOnly = true;
+      field.value = url;
+      field.setAttribute("aria-label", "文章連結");
+      popup.append(field);
+      field.focus();
+      field.select();
+    } finally {
+      control.disabled = false;
+    }
+  }
   function drawThread() {
     sidebar();
     const expand = button("expand", "展開或收合全部", () => {
@@ -496,6 +524,9 @@
         ["標示為未讀並返回", () => { setFlag([page.id], "read", false); back(); }],
         ["回到原始網頁", toggle]
       ])), pager(page.messages.length));
+    const forward = button("forward", "轉寄（複製文章連結）", forwardArticle, "forward");
+    forward.append("轉寄");
+    expand.after(forward);
     const title = el("h1", "", page.title);
     title.append(el("span", "badge", "收件匣"));
     list.replaceChildren(title, ...page.messages.map(messageCard), el("p", "empty", "沒有符合條件的郵件。"));

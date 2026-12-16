@@ -72,6 +72,14 @@ main { margin: 8px 16px 16px 0; min-width: 0; min-height: 0; display: flex; flex
 .tools .round { width: 36px; height: 36px }
 input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 0 10px 0 6px; accent-color: #1a73e8; opacity: .72 }
 .tools input { margin-right: 22px }
+.forward { height: 34px; gap: 6px; padding: 0 10px; color: var(--gray); border-radius: 17px }
+.forward:hover { background: var(--hover, #20212410) }
+.shareNotice {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); pointer-events: none;
+  background: var(--ink); color: var(--bg); border-radius: 8px; padding: 10px 18px; box-shadow: 0 2px 8px #0003;
+}
+.quiet .shareNotice { display: none }
+.shareUrl { margin: 4px 16px; width: calc(100% - 32px); padding: 8px; border: 1px solid var(--line); border-radius: 6px }
 .pager { margin-left: auto; color: #5f6368; font-size: 12px; white-space: nowrap }
 .pager span { margin-right: 8px }
 .scroll { flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-color: #c6c8cc transparent; scrollbar-width: thin }

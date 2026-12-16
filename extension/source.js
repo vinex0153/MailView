@@ -239,6 +239,17 @@ const MailSource = (() => {
     if (rows.size) return { rows: [...rows.values()], url: here.href, parent: here.origin + "/" };
   }
 
+  function shareUrl() {
+    // Yahoo uses the article UUID from its copy button as the /share/ path.
+    if (/^tw\.(news|stock|sports)\.yahoo\.com$/.test(here.hostname)) {
+      const copy = one('button[aria-label="share-link"][data-ylk*="subsec:article-top;"]') ||
+        one('button[aria-label="share-link"][data-ylk*="slk:Copy;"]');
+      const id = copy?.dataset.ylk?.match(/(?:^|;)g:([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:;|$)/i)?.[1];
+      if (id) return here.origin + "/share/" + id;
+    }
+    return here.href;
+  }
+
   function readNews() {
     const [author, , selector] = publication;
     const title = text("h1") || one('meta[property="og:title"]')?.content;
@@ -399,5 +410,5 @@ const MailSource = (() => {
       else if (tag !== "a" || el.textContent.trim() || el.querySelector(".imageSlot")) dst.append(el);
     }
   }
-  return { supported, publication, googleNews, newsLinks, read, copy, mediaSlot, renderMedia, pauseMedia, links, ptt, forum };
+  return { supported, shareUrl, publication, googleNews, newsLinks, read, copy, mediaSlot, renderMedia, pauseMedia, links, ptt, forum };
 })();
