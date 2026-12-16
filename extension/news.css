@@ -1,0 +1,6 @@
+html[data-mailview-no-media] :is(figure, picture, iframe, img, canvas, video) {
+  display: none !important;
+}
+html[data-mailview-no-media] div {
+  background-image: none !important;
+}

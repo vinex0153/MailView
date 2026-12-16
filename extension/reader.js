@@ -3,6 +3,7 @@
   if (!MailSource.supported) return;
   const { el, button, icon, link, logo } = MailUI;
   const { links } = MailSource;
+  const newsPage = !!MailSource.publication || /news/i.test(location.href);
   let auto = true, enabled = true, quiet = false, compact = false;
   let hideImages = true;
   let theme = "outlook", nearby, nearbyRows;
@@ -13,7 +14,10 @@
   const selected = new Set();
   const flags = new Map();
   const shortcuts = [
-    ["哈啦區", links.forum], ["熱門看板", links.ptt], ["新聞快訊", links.news], ["Threads", links.threads]
+    ["哈啦區", links.forum], ["熱門看板", links.ptt], ["新聞快訊", links.news], ["Threads", links.threads],
+    ["PTT Baseball", "https://www.ptt.cc/bbs/Baseball/index.html"],
+    ["PTT 4X", "https://www.ptt.cc/bbs/BaseballXXXX/index.html"],
+    ...MailSource.newsLinks
   ];
   const views = [
     ["all", "inbox", "收件匣"], ["star", "star", "已加星號"],
@@ -130,7 +134,7 @@
       ["自動套用收件匣", () => { auto = !auto; chrome.storage.local.set({auto}); }, auto],
       ["隱藏圖片與影片", () => {
         applyMedia(!hideImages);
-        chrome.storage.local.set({hideImages});
+        if (!newsPage) chrome.storage.local.set({hideImages});
       }, hideImages],
       ["精簡間距", toggleCompact, compact],
       ["切換空白收件匣", toggleQuiet],
@@ -145,7 +149,7 @@
       const option = button(null, name, () => {
         dismiss();
         applyTheme(key);
-        chrome.storage.local.set({theme:key});
+        if (!MailSource.publication) chrome.storage.local.set({theme:key});
       }, "choice");
       option.setAttribute("aria-pressed", String(theme === key));
       option.append(logo(key), name);
@@ -191,6 +195,11 @@
   function back() {
     if (document.referrer && history.length > 1) {
       const ref = new URL(document.referrer);
+      if (MailSource.publication && MailSource.newsLinks.some(([, url]) => url === ref.origin + "/") &&
+          (ref.pathname === "/" || ref.pathname === "/news/index")) {
+        history.back();
+        return;
+      }
       if (ref.origin === location.origin && ref.href !== location.href &&
           (ThreadsSource.active || /^\/bbs\/[^/]+\/(index\d*\.html|search)$/.test(ref.pathname) ||
            /^\/B\.php$|^\/$/.test(ref.pathname))) {
@@ -266,9 +275,10 @@
     if (quiet) return;
     nav.append(el("h2", "gmailOnly", "標籤"), el("h2", "outlookOnly", "資料夾"));
     shortcuts.forEach(([label, url], i) => {
-      const a = link(url, "navitem label l" + i);
+      const a = link(url, "navitem label l" + (i % 4));
       a.title = label;
-      a.append(icon("tag"), icon("folder"), el("span", "", ["專案討論", "群組郵件", "最新快訊", "社群動態"][i]));
+      if (MailSource.publication && label === MailSource.publication[0]) a.setAttribute("aria-current", "location");
+      a.append(icon("tag"), icon("folder"), el("span", "", ["專案討論", "群組郵件", "最新快訊", "社群動態"][i] || label));
       nav.append(a);
     });
   }
@@ -332,6 +342,23 @@
       target.append(a);
     }
     target.querySelector("[aria-current]")?.scrollIntoView({block:"nearest"});
+  }
+  function drawCategories() {
+    panel.querySelector(".newsTabs")?.remove();
+    if (!page.categories?.length) return;
+    const tabs = el("div", "tabs newsTabs");
+    tabs.setAttribute("role", "navigation");
+    tabs.setAttribute("aria-label", "Google 新聞分類");
+    for (const {label, url, active} of page.categories) {
+      const a = link(url, active ? "active" : "");
+      const symbol = {"/home":"inbox", "/foryou":"star", "/my/library":"folder"}[new URL(url).pathname];
+      if (symbol) a.append(icon(symbol));
+      a.append(label);
+      if (active) a.setAttribute("aria-current", "page");
+      tabs.append(a);
+    }
+    tools.after(tabs);
+    requestAnimationFrame(() => tabs.querySelector(".active")?.scrollIntoView({block:"nearest", inline:"nearest"}));
   }
   function drawList() {
     if (quiet) return;
@@ -494,7 +521,10 @@
   function toggle() {
     enabled = !enabled;
     quiet = false;
-    if (!enabled) detach();
+    if (!enabled) {
+      detach();
+      if (newsPage) document.documentElement.removeAttribute("data-mailview-no-media");
+    }
     else {
       mode = "all";
       pinned = collapsed = false;
@@ -547,6 +577,7 @@
     list = el("div");
     scroll.append(list);
     panel.append(tools, scroll);
+    drawCategories();
     const blank = el("main", "blank");
     const bar = el("div", "tools");
     bar.append(checkbox("全選", false, () => {}), button("refresh", "重新整理", null), button("more", "更多", null));
@@ -577,7 +608,7 @@
   function observe() {
     const observer = new MutationObserver(changes => {
       if (!enabled || quiet) return;
-      if (dialog && !ThreadsSource.active && !changes.some(change =>
+      if (dialog && !ThreadsSource.active && !MailSource.googleNews && !changes.some(change =>
         change.target.closest?.(".c-post, #main-content, .b-list, .r-list-container") ||
         [...change.addedNodes].some(n => n.matches?.(".c-section,.c-post,.push,.c-reply__item")))) return;
       if (!ThreadsSource.active && !dialog && Date.now() > retry) return;
@@ -596,6 +627,13 @@
           return;
         }
         if (!next || !!next.rows !== !!page.rows) return;
+        if (MailSource.googleNews) {
+          if (JSON.stringify(next.categories) !== JSON.stringify(page.categories)) {
+            page.categories = next.categories;
+            drawCategories();
+          }
+          if (JSON.stringify(next.rows) === JSON.stringify(page.rows)) return;
+        }
         if (ThreadsSource.active) {
           // Keep earlier items when Threads removes off-screen cards from its virtual list.
           const key = next.rows ? "rows" : "messages";
@@ -631,11 +669,11 @@
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    if (changes.theme && changes.theme.newValue !== theme) {
+    if (!MailSource.publication && changes.theme && changes.theme.newValue !== theme) {
       dismiss();
       applyTheme(changes.theme.newValue);
     }
-    if (changes.hideImages && (changes.hideImages.newValue !== false) !== hideImages) {
+    if (!newsPage && changes.hideImages && (changes.hideImages.newValue !== false) !== hideImages) {
       dismiss();
       applyMedia(changes.hideImages.newValue !== false);
     }
@@ -660,8 +698,8 @@
   const settingsReady = chrome.storage.local.get(null).then(data => {
     auto = enabled = data.auto !== false;
     compact = !!data.compact;
-    hideImages = data.hideImages !== false;
-    applyTheme(data.theme);
+    hideImages = newsPage || data.hideImages !== false;
+    applyTheme(MailSource.publication ? "gmail" : data.theme);
     for (const key in data) if (key.startsWith("flag:")) flags.set(key.slice(5), data[key]);
     prune();
     if (!enabled) finishLoading();

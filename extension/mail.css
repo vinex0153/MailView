@@ -62,6 +62,7 @@ nav { padding: 8px 16px 12px 0; overflow: auto }
 .navitem small { margin-left: auto; font-size: 12px }
 nav h2 { font-size: 16px; font-weight: 500; margin: 26px 0 12px 26px }
 .label .icon { fill: currentColor; stroke-width: 0 }
+.label[aria-current] { color: var(--blue); font-weight: 600 }
 .l0 .icon { color: #57a5f7 }
 .l1 .icon { color: #79bf94 }
 .l2 .icon { color: #f2b65d }
@@ -79,6 +80,13 @@ input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 0 10px 0 6
 .tabs button:hover { background: #f4f5f6 }
 .tabs .active { color: var(--blue); font-weight: 600 }
 .tabs .active::after { position: absolute; content: ""; height: 3px; border-radius: 3px 3px 0 0; bottom: 0; left: 8px; right: 8px; background: currentColor }
+.newsTabs { flex: none; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain }
+.newsTabs a {
+  position: relative; display: flex; flex: 1 0 auto; align-items: center; justify-content: center;
+  height: 100%; gap: 8px; padding: 0 16px; white-space: nowrap; color: var(--gray); font-weight: 500;
+}
+.newsTabs a:hover { background: var(--hover, #20212410) }
+.newsTabs .icon { width: 18px; height: 18px }
 .row { height: 42px; padding: 0 16px 0 10px; box-shadow: inset 0 -1px #e9ebee; font-weight: 600 }
 .compact .row { height: 34px }
 .row:hover { position: relative; box-shadow: inset 1px 0 #dadce0,inset -1px 0 #dadce0,0 1px 2px #3c40434d,0 1px 4px #3c404326; z-index: 1 }
@@ -180,6 +188,43 @@ td, th { border: 1px solid #dadce0; padding: 4px 8px }
 .choice svg { width: 23px; height: 20px }
 .popup .choice[aria-pressed=true] { background: #eaf4ff; border-color: #1674c4; color: #075da5; font-weight: 600 }
 .outlookOnly, .nearby, .label .glyph-folder { display: none }
+
+/* Gmail is the default layout when the Outlook class is absent. */
+dialog:not(.outlook) {
+  color-scheme: dark;
+  --bg: #17181a;
+  --ink: #f1f3f4;
+  --gray: #bdc1c6;
+  --blue: #a8c7fa;
+  --line: #41444a;
+  --selected: #254568;
+  --hover: #ffffff12;
+
+  .logo { color: var(--ink) }
+  .field { background: #303134 }
+  .field:focus-within { background: #383b40; box-shadow: 0 0 0 1px var(--blue) }
+  .composeBtn { background: var(--blue); color: #062e60 }
+  .composeBtn:hover { background: #c2dbff }
+  .round:hover:enabled, .navitem:hover, .popup button:hover, .tabs button:hover,
+  .loadMore:hover, .videoSlot button { background: var(--hover) }
+  .navitem.current, .row.selected { background: var(--selected); color: var(--ink) }
+  main { background: #202124 }
+  .scroll { scrollbar-color: #646970 transparent }
+  input[type=checkbox] { accent-color: var(--blue) }
+  .row { background: #2c2e32; box-shadow: inset 0 -1px var(--line) }
+  .row.read:not(.selected) { background: #202124 }
+  .row:hover { box-shadow: inset 0 0 0 1px #747981, 0 2px 5px #0006 }
+  .badge { background: #44474d; color: var(--ink) }
+  .pager, .snippet, .by small, .message time, .message .icon,
+  .noText, .popup p, article blockquote { color: var(--gray) }
+  article a, .reply a { color: var(--blue) }
+  article blockquote, td, th, .reply, .popup .choice { border-color: #53575e }
+  .popup { background: #303134; box-shadow: 0 4px 18px #0008 }
+  .popup .choice[aria-pressed=true], .videoSlot button:hover {
+    background: var(--selected); border-color: var(--blue); color: var(--blue)
+  }
+  [aria-checked=true] .switch::before { background: #062e60 }
+}
 
 /* Outlook web style */
 dialog.outlook {

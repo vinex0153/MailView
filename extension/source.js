@@ -10,8 +10,48 @@ const MailSource = (() => {
   const forum = here.hostname === "forum.gamer.com.tw";
   const news = here.hostname === "gnn.gamer.com.tw";
   const home = /^\/(index\.(html|php))?$/i.test(path);
-  const supported = ThreadsSource.active ? ThreadsSource.supported() : home || (ptt ? /^\/(bbs|cls)\//.test(path)
-    : forum ? /^\/(B|C|Co|A)\.php$/i.test(path) : news && /^\/detail.php$/.test(path));
+  const yahoo = ".atoms[data-component=blocks], .caas-body, .module-article-body";
+  const ltn = ".text, [itemprop=articleBody]";
+  const et = ".story[itemprop=articleBody], .story";
+  const sites = new Map([
+    ["tw.news.yahoo.com", ["Yahoo 新聞", /^\/[^/]+\.html$/i, yahoo]],
+    ["tw.stock.yahoo.com", ["Yahoo 股市", /^\/news\/[^/]+\.html$/i, yahoo]],
+    ["tw.sports.yahoo.com", ["Yahoo 運動", /^\/news\/[^/]+\.html$/i, yahoo]],
+    ["www.ltn.com.tw", ["自由時報", /^\/article\/[^/]+\/\d+/, ltn]],
+    ["ec.ltn.com.tw", ["自由財經", /^\/article\/[^/]+\/\d+/, ltn]],
+    ["sports.ltn.com.tw", ["自由體育", /^\/news\/[^/]+\/\d+/, ".boxText .text, .text, [itemprop=articleBody]"]],
+    ["udn.com", ["聯合新聞網", /^\/news\/story\/\d+\/\d+/, ".article-content__editor, #story_body_content"]],
+    ["www.cna.com.tw", ["中央社", /^\/news\/[^/]+\/\d+\.aspx/i, ".paragraph:not(.moreArticle)"]],
+    ["www.ettoday.net", ["ETtoday", /^\/news\/\d{8}\/\d+\.htm/i, et]],
+    ["sports.ettoday.net", ["ETtoday 運動雲", /^\/news\/\d+/, et]]
+  ]);
+  const newsLinks = Array.from(sites, ([host, [name]]) => [name, "https://" + host + "/"]);
+  const googleRoute = /^\/(?:home|foryou|my\/library|topics\/[^/]+)?\/?$/;
+  const googleNews = here.hostname === "news.google.com" && googleRoute.test(path);
+  const googleLink = ["Google 新聞", "https://news.google.com/home?hl=zh-TW&gl=TW&ceid=TW:zh-Hant"];
+  newsLinks.unshift(googleLink);
+  sites.set("news.ltn.com.tw", ["自由時報", /^\/news\/[^/]+\/[^/]+\/\d+/, ltn]);
+
+  function articleSite(url) {
+    const site = sites.get(url.hostname);
+    if (site?.[1].test(url.pathname)) return site;
+    for (const [suffix, host] of [[".udn.com", "udn.com"], [".cna.com.tw", "www.cna.com.tw"]]) {
+      const main = sites.get(host);
+      if (url.hostname.endsWith(suffix) && main[1].test(url.pathname)) return main;
+    }
+    if (url.hostname.endsWith(".ltn.com.tw") && /^\/article\/[^/]+\/\d+/.test(url.pathname))
+      return ["自由時報", null, ltn];
+    if (url.hostname.endsWith(".ettoday.net") && /^\/news\/\d+/.test(url.pathname))
+      return ["ETtoday", null, et];
+  }
+  const newsHome = sites.has(here.hostname) && (home ||
+    (here.hostname === "sports.ltn.com.tw" && /^\/newspaper\/?$/.test(path)) ||
+    (here.hostname === "udn.com" && /^\/news\/index\/?$/.test(path)));
+  const publication = googleNews ? googleLink : newsHome ? sites.get(here.hostname) : articleSite(here);
+  const supported = !!publication || (ThreadsSource.active ? ThreadsSource.supported() :
+    (home && (ptt || here.hostname.endsWith(".gamer.com.tw"))) ||
+    (ptt ? /^\/(bbs|cls)\//.test(path) : forum ? /^\/(B|C|Co|A)\.php$/i.test(path) :
+      news && /^\/detail.php$/.test(path)));
   const links = {
     forum: "https://forum.gamer.com.tw/",
     ptt: "https://www.ptt.cc/bbs/hotboards.html",
@@ -134,7 +174,93 @@ const MailSource = (() => {
     }) };
   }
 
+  const newsId = url => "news/" + url.hostname + url.pathname;
+  function googleCategories() {
+    const categories = new Map();
+    const current = path.replace(/\/$/, "") || "/home";
+    for (const a of all('[role="tablist"] a[role="tab"]')) {
+      // Signed-out Google pages can put the destination on the tab wrapper.
+      const raw = a.getAttribute("href") || a.closest("[data-url]")?.dataset.url;
+      const label = a.getAttribute("aria-label") || a.textContent.trim();
+      if (!raw || !label) continue;
+      const url = URL.parse(raw, document.baseURI);
+      if (url?.origin !== here.origin || url.username || url.password || !googleRoute.test(url.pathname)) continue;
+      const key = url.pathname.replace(/\/$/, "") || "/home";
+      if (!categories.has(key)) categories.set(key, {label, url: url.href, active: key === current});
+    }
+    return [...categories.values()];
+  }
+
+  function googleList() {
+    const rows = new Map();
+    // Google renders a blank overlay link and a separate headline for each story.
+    const selector = 'a[href*="/read/"], a[href*="/articles/"]';
+    for (const a of all(selector)) {
+      const title = a.textContent.trim().replace(/\s+/g, " ");
+      if (!title) continue;
+      const url = URL.parse(a.getAttribute("href"), document.baseURI);
+      if (url?.origin !== here.origin || url.username || url.password ||
+          !/^\/(read|articles)\/[^/]+$/.test(url.pathname)) continue;
+      const id = newsId(url);
+      if (rows.has(id)) continue;
+      let card = a.parentElement;
+      // Some layouts place the timestamp beside the headline container.
+      while (!one("time", card) && card.parentElement) {
+        const parent = card.parentElement;
+        if (all(selector, parent).some(link => link !== a && link.textContent.trim())) break;
+        card = parent;
+      }
+      const author = text(".vr1PYe, .a7P8l, [data-source-name]", card) || googleLink[0];
+      const date = text("time", card);
+      rows.set(id, { id, url: url.href, title, author, date });
+    }
+    if (rows.size) return { rows: [...rows.values()], categories: googleCategories(), url: here.href, parent: googleLink[1] };
+  }
+
+  function newsList() {
+    const rows = new Map();
+    const priorities = new Map();
+    for (const a of all("a[href]")) {
+      const url = URL.parse(a.getAttribute("href"), document.baseURI);
+      if (!url || url.protocol !== "https:" || url.username || url.password || url.port) continue;
+      const site = articleSite(url);
+      if (!site) continue;
+      const id = newsId(url);
+      const heading = text("h2,h3,h4,.title", a);
+      const visible = a.textContent.trim();
+      const title = (heading || a.title || visible || a.getAttribute("aria-label") ||
+        one("img", a)?.alt || "").replace(/\s+/g, " ").trim();
+      const priority = heading ? 3 : visible ? 2 : 1;
+      if (title.length < 5 || title.length > 200 || priorities.get(id) >= priority) continue;
+      priorities.set(id, priority);
+      const date = text("time", a) || text("time", a.closest("li,article") || a);
+      rows.set(id, { id, url: url.href, title, author: site[0], date });
+    }
+    if (rows.size) return { rows: [...rows.values()], url: here.href, parent: here.origin + "/" };
+  }
+
+  function readNews() {
+    const [author, , selector] = publication;
+    const title = text("h1") || one('meta[property="og:title"]')?.content;
+    const root = selector.split(", ").flatMap(q => all(q)).find(node => node.querySelector("p"));
+    if (!root || !title) return;
+    const body = document.createElement("template").content;
+    for (const node of all("p,h2,h3,figure,img,video", root)) {
+      if (node.closest("aside,nav,footer,.suggest,.appE1121,.inline-ads,.lineAd,.moreArticle,[hidden],[aria-hidden=true]") ||
+          node.style.display === "none" || node.parentElement.closest("figure,p,h2,h3")) continue;
+      body.append(body.ownerDocument.importNode(node, true));
+    }
+    if (body.textContent.trim().length < 40) return;
+    const date = text(".article-time time, .article-content__time, .timeBox time, .date, .time") ||
+      one('meta[property="article:published_time"]')?.content || text("time");
+    return { title, parent: here.origin + "/", id: newsId(here),
+      url: here.href, messages: [{ author, date, body }] };
+  }
+
   function read() {
+    if (googleNews) return googleList();
+    if (newsHome) return newsList();
+    if (publication) return readNews();
     if (ThreadsSource.active) return ThreadsSource.read();
     const thread = posts();
     const data = { ...pagination(), parent: board(), id: key(here), url: here.href };
@@ -273,5 +399,5 @@ const MailSource = (() => {
       else if (tag !== "a" || el.textContent.trim() || el.querySelector(".imageSlot")) dst.append(el);
     }
   }
-  return { supported, read, copy, mediaSlot, renderMedia, pauseMedia, links, ptt, forum };
+  return { supported, publication, googleNews, newsLinks, read, copy, mediaSlot, renderMedia, pauseMedia, links, ptt, forum };
 })();

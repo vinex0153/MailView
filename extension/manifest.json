@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MailView｜論壇收件匣",
-  "description": "用 Outlook 或 Gmail 風格閱讀巴哈姆特、PTT 和 Threads，可切換圖片與影片，載入期間顯示白底。",
-  "version": "1.3.1",
+  "description": "用 Outlook 或 Gmail 風格閱讀論壇及台灣新聞，網址含 news 時預設隱藏圖片。",
+  "version": "1.7.0",
   "permissions": [
     "storage"
   ],
@@ -23,6 +23,19 @@
   "content_scripts": [
     {
       "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "css": [
+        "news.css"
+      ],
+      "js": [
+        "news.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
         "https://www.ptt.cc/*",
         "https://ptt.cc/*",
         "https://forum.gamer.com.tw/*",
@@ -31,9 +44,51 @@
         "https://www.threads.com/*",
         "https://threads.com/*",
         "https://www.threads.net/*",
-        "https://threads.net/*"
+        "https://threads.net/*",
+        "https://tw.stock.yahoo.com/news/*",
+        "https://news.google.com/home*",
+        "https://news.google.com/topics/*",
+        "https://news.google.com/foryou*",
+        "https://news.google.com/my/library*",
+        "https://news.google.com/",
+        "https://news.google.com/?*",
+        "https://tw.sports.yahoo.com/*",
+        "https://tw.news.yahoo.com/*",
+        "https://*.ltn.com.tw/article/*",
+        "https://*.udn.com/news/story/*",
+        "https://*.cna.com.tw/news/*",
+        "https://*.ettoday.net/news/*",
+        "https://news.ltn.com.tw/news/*",
+        "https://sports.ltn.com.tw/*",
+        "https://tw.stock.yahoo.com/",
+        "https://tw.stock.yahoo.com/?*",
+        "https://tw.stock.yahoo.com/index.*",
+        "https://www.ltn.com.tw/",
+        "https://www.ltn.com.tw/?*",
+        "https://www.ltn.com.tw/index.*",
+        "https://ec.ltn.com.tw/",
+        "https://ec.ltn.com.tw/?*",
+        "https://ec.ltn.com.tw/index.*",
+        "https://news.ltn.com.tw/",
+        "https://news.ltn.com.tw/?*",
+        "https://news.ltn.com.tw/index.*",
+        "https://udn.com/",
+        "https://udn.com/?*",
+        "https://udn.com/index.*",
+        "https://www.cna.com.tw/",
+        "https://www.cna.com.tw/?*",
+        "https://www.cna.com.tw/index.*",
+        "https://www.ettoday.net/",
+        "https://www.ettoday.net/?*",
+        "https://www.ettoday.net/index.*",
+        "https://sports.ettoday.net/",
+        "https://sports.ettoday.net/?*",
+        "https://sports.ettoday.net/index.*",
+        "https://udn.com/news/index*"
       ],
-      "css": ["boot.css"],
+      "css": [
+        "boot.css"
+      ],
       "js": [
         "threads.js",
         "source.js",
@@ -57,7 +112,15 @@
         "https://www.threads.com/*",
         "https://threads.com/*",
         "https://www.threads.net/*",
-        "https://threads.net/*"
+        "https://threads.net/*",
+        "https://tw.stock.yahoo.com/*",
+        "https://news.google.com/*",
+        "https://tw.sports.yahoo.com/*",
+        "https://tw.news.yahoo.com/*",
+        "https://*.ltn.com.tw/*",
+        "https://*.udn.com/*",
+        "https://*.cna.com.tw/*",
+        "https://*.ettoday.net/*"
       ]
     }
   ]
