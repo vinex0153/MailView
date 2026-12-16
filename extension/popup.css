@@ -1,0 +1,27 @@
+:root { color-scheme: dark; font: 14px/1.5 "Segoe UI","Microsoft JhengHei",sans-serif; background:#202124; color:#f1f3f4 }
+body { width:320px; margin:0; padding:18px }
+header, .row, footer, .choices { display:flex; align-items:center; gap:8px }
+header { margin-bottom:18px; color:#bdc1c6 }
+strong { color:#a8c7fa; font-size:20px; letter-spacing:-.5px }
+fieldset, legend { margin:0; border:0; padding:0 }
+.choices { margin:9px 0 16px }
+.choices label, button { flex:1; position:relative }
+.choices span, button { border:1px solid #575b61; border-radius:10px; cursor:pointer; color:inherit; font:inherit; background:transparent }
+.choices span { display:grid; justify-items:center; gap:6px; padding:12px 0 9px }
+.choices svg { height:22px; width:28px }
+.icon { fill:none; stroke:currentColor; stroke-width:1.7 }
+.choices input { position:absolute; opacity:0; width:1px }
+.choices input:checked + span { background:#254568; border-color:#a8c7fa; color:#d3e3fd }
+.choices span:hover, button:enabled:hover { background:#36393f }
+:focus-visible, .choices input:focus-visible + span { outline:2px solid #a8c7fa; outline-offset:2px }
+.row { justify-content:space-between; cursor:pointer; padding:10px 0 }
+.row input { appearance:none; width:36px; margin:0; border-radius:12px; padding:3px; background:#676b71; cursor:pointer }
+.row input::after { content:""; display:block; border-radius:50%; width:14px; height:14px; background:white }
+.row input:checked { background:#a8c7fa }
+.row input:checked::after { margin-left:auto; background:#062e60 }
+p { font-size:12px; color:#bdc1c6; margin:0 0 5px }
+footer { border-top:1px solid #41444a; padding-top:14px; margin-top:8px }
+button { padding:9px 0; color:#a8c7fa }
+button:disabled { opacity:.45; cursor:default }
+#status { margin:10px 0 0 }
+#status:empty { display:none }

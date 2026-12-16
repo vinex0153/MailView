@@ -2,12 +2,13 @@
   "manifest_version": 3,
   "name": "MailView｜論壇收件匣",
   "description": "用 Outlook 或 Gmail 風格閱讀論壇及台灣新聞，網址含 news 時預設隱藏圖片。",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "permissions": [
     "storage"
   ],
   "action": {
-    "default_title": "MailView｜切換原始網頁與收件匣"
+    "default_title": "MailView 設定",
+    "default_popup": "popup.html"
   },
   "background": {
     "service_worker": "worker.js"

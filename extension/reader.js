@@ -3,7 +3,7 @@
   if (!MailSource.supported) return;
   const { el, button, icon, link, logo } = MailUI;
   const { links } = MailSource;
-  const newsPage = !!MailSource.publication || /news/i.test(location.href);
+  const themeKey = MailSource.publication ? "newsTheme" : "theme";
   let auto = true, enabled = true, quiet = false, compact = false;
   let hideImages = true;
   let theme = "outlook", nearby, nearbyRows;
@@ -134,7 +134,7 @@
       ["自動套用收件匣", () => { auto = !auto; chrome.storage.local.set({auto}); }, auto],
       ["隱藏圖片與影片", () => {
         applyMedia(!hideImages);
-        if (!newsPage) chrome.storage.local.set({hideImages});
+        chrome.storage.local.set({hideImages});
       }, hideImages],
       ["精簡間距", toggleCompact, compact],
       ["切換空白收件匣", toggleQuiet],
@@ -149,7 +149,7 @@
       const option = button(null, name, () => {
         dismiss();
         applyTheme(key);
-        if (!MailSource.publication) chrome.storage.local.set({theme:key});
+        chrome.storage.local.set({[themeKey]:key});
       }, "choice");
       option.setAttribute("aria-pressed", String(theme === key));
       option.append(logo(key), name);
@@ -167,6 +167,7 @@
   // Keep the 1.2 preference key so an upgrade preserves the user's setting.
   function applyMedia(hide) {
     hideImages = hide;
+    MailMedia.setOriginal(!enabled, hideImages);
     if (dialog && page.messages) MailSource.renderMedia(list, hideImages || quiet, toggle);
   }
   function help(e) {
@@ -523,9 +524,10 @@
     quiet = false;
     if (!enabled) {
       detach();
-      if (newsPage) document.documentElement.removeAttribute("data-mailview-no-media");
+      MailMedia.setOriginal(true, hideImages);
     }
     else {
+      MailMedia.setOriginal(false, hideImages);
       mode = "all";
       pinned = collapsed = false;
       selected.clear();
@@ -663,17 +665,26 @@
   document.addEventListener("play", e => {
     if (dialog && e.target instanceof HTMLVideoElement) e.target.pause();
   }, true);
-  chrome.runtime.onMessage.addListener(({action}) => {
+  chrome.runtime.onMessage.addListener(({action}, sender, respond) => {
+    if (action === "status") respond({theme, open: !!dialog, quiet});
     if (action === "toggle") toggle();
     if (action === "quiet") toggleQuiet();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    if (!MailSource.publication && changes.theme && changes.theme.newValue !== theme) {
+    if (changes[themeKey]) {
       dismiss();
-      applyTheme(changes.theme.newValue);
+      applyTheme(changes[themeKey].newValue ?? (MailSource.publication ? "gmail" : "outlook"));
     }
-    if (!newsPage && changes.hideImages && (changes.hideImages.newValue !== false) !== hideImages) {
+    if (changes.compact) {
+      compact = !!changes.compact.newValue;
+      dialog?.classList.toggle("compact", compact);
+    }
+    if (changes.auto) {
+      auto = changes.auto.newValue !== false;
+      if (auto !== enabled) toggle();
+    }
+    if (changes.hideImages && (changes.hideImages.newValue !== false) !== hideImages) {
       dismiss();
       applyMedia(changes.hideImages.newValue !== false);
     }
@@ -698,8 +709,9 @@
   const settingsReady = chrome.storage.local.get(null).then(data => {
     auto = enabled = data.auto !== false;
     compact = !!data.compact;
-    hideImages = newsPage || data.hideImages !== false;
-    applyTheme(MailSource.publication ? "gmail" : data.theme);
+    hideImages = data.hideImages !== false;
+    MailMedia.setOriginal(!enabled, hideImages);
+    applyTheme(data[themeKey] ?? (MailSource.publication ? "gmail" : "outlook"));
     for (const key in data) if (key.startsWith("flag:")) flags.set(key.slice(5), data[key]);
     prune();
     if (!enabled) finishLoading();

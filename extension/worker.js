@@ -7,7 +7,6 @@ async function send(tab, action) {
     await chrome.action.setTitle({ tabId: tab.id, title: "請在支援的頁面重新整理後再試" });
   }
 }
-chrome.action.onClicked.addListener(tab => send(tab, "toggle"));
 chrome.commands.onCommand.addListener((name, tab) => send(tab, name));
 
 // Hand the visible list to the next article in the same tab. Nothing is written to disk.

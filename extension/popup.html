@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>MailView 設定</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="ui.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header><strong>MailView</strong><span>閱讀設定</span></header>
+  <fieldset>
+    <legend>自動套用版面</legend>
+    <div class="choices">
+      <label><input type="radio" name="layout" value="outlook"><span>Outlook</span></label>
+      <label><input type="radio" name="layout" value="gmail"><span>Gmail</span></label>
+      <label><input type="radio" name="layout" value="original"><span>不切換</span></label>
+    </div>
+  </fieldset>
+  <label class="row">隱藏圖片與影片<input type="checkbox" role="switch" id="hideImages"></label>
+  <p>保留原始網頁時也適用，包含網址含 news 的頁面。</p>
+  <label class="row">精簡間距<input type="checkbox" role="switch" id="compact"></label>
+  <footer>
+    <button id="toggle" disabled>切換目前分頁</button>
+    <button id="quiet" disabled>空白收件匣</button>
+  </footer>
+  <p id="status" role="status"></p>
+</body>
+</html>
