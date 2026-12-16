@@ -1,0 +1,10 @@
+/* Keep the original DOM laid out so lazy loading and size checks still work. */
+html[data-mailview-loading] { background: #fff !important; color-scheme: light !important }
+html[data-mailview-loading] body { opacity: 0 !important; pointer-events: none !important }
+html[data-mailview-loading]::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background: #fff !important;
+  z-index: 2147483647 !important;
+}

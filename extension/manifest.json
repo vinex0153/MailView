@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "MailView｜論壇收件匣",
+  "description": "用 Outlook 或 Gmail 風格閱讀巴哈姆特、PTT 和 Threads，可切換圖片與影片，載入期間顯示白底。",
+  "version": "1.3.1",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "MailView｜切換原始網頁與收件匣"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "commands": {
+    "quiet": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "切換空白收件匣"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.ptt.cc/*",
+        "https://ptt.cc/*",
+        "https://forum.gamer.com.tw/*",
+        "https://www.gamer.com.tw/*",
+        "https://gnn.gamer.com.tw/*",
+        "https://www.threads.com/*",
+        "https://threads.com/*",
+        "https://www.threads.net/*",
+        "https://threads.net/*"
+      ],
+      "css": ["boot.css"],
+      "js": [
+        "threads.js",
+        "source.js",
+        "ui.js",
+        "reader.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "mail.css"
+      ],
+      "matches": [
+        "https://www.ptt.cc/*",
+        "https://ptt.cc/*",
+        "https://forum.gamer.com.tw/*",
+        "https://www.gamer.com.tw/*",
+        "https://gnn.gamer.com.tw/*",
+        "https://www.threads.com/*",
+        "https://threads.com/*",
+        "https://www.threads.net/*",
+        "https://threads.net/*"
+      ]
+    }
+  ]
+}
